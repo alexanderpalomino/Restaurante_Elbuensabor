@@ -1,0 +1,69 @@
+@model List<Insumo>
+@{
+    ViewData["Title"] = "Inventario";
+    var bajo = (List<Insumo>)ViewBag.StockBajo;
+    var movimientos = (List<Insumo.Movimiento>)ViewBag.Movimientos;
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Control de stock</span><h2>Inventario</h2><p>Insumos, stock disponible y movimientos registrados por el restaurante.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Nuevo insumo</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><span class="kpi-icon">▤</span><div class="kpi-label">Insumos activos</div><div class="kpi-value">@Model.Count</div></div>
+    <div class="kpi kpi-gold"><span class="kpi-icon">!</span><div class="kpi-label">Stock bajo</div><div class="kpi-value">@bajo.Count</div><div class="kpi-hint">Por debajo del mínimo</div></div>
+    <div class="kpi kpi-green"><span class="kpi-icon">↕</span><div class="kpi-label">Últimos movimientos</div><div class="kpi-value">@movimientos.Count</div></div>
+</div>
+
+@if (bajo.Any())
+{
+    <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head"><div><h5>Alertas de inventario</h5><small>Repón estos insumos antes de seguir vendiendo.</small></div></div>
+        <div class="panel-body">
+            <div class="quick-actions">
+                @foreach (var item in bajo)
+                {
+                    <a asp-action="Movimiento" asp-route-id="@item.Id" class="btn btn-outline-primary">@item.Nombre · @item.StockActual.ToString("0.000") @item.Unidad</a>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="panel">
+    <div class="panel-head"><div><h5>Insumos registrados</h5><small>@Model.Count insumo(s)</small></div><a asp-action="Movimientos" class="panel-link">Ver movimientos →</a></div>
+    <div class="panel-body tight">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><span class="icono">▤</span><strong>Sin insumos</strong>Registra el primer insumo para comenzar a controlar el stock.</div>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Insumo</th><th>Unidad</th><th>Stock actual</th><th>Stock mínimo</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var alerta = item.StockActual <= item.StockMinimo;
+                        <tr>
+                            <td><strong>@item.Nombre</strong></td>
+                            <td>@item.Unidad</td>
+                            <td><strong class="@(alerta ? "text-danger" : "")">@item.StockActual.ToString("0.000")</strong></td>
+                            <td>@item.StockMinimo.ToString("0.000")</td>
+                            <td><span class="@(alerta ? "pill pill-cancelado" : "pill pill-disponible")">@(alerta ? "Stock bajo" : "Normal")</span></td>
+                            <td>
+                                <a asp-action="Detalles" asp-route-id="@item.Id" class="accion">Detalles</a>
+                                <text> · </text>
+                                <a asp-action="Movimiento" asp-route-id="@item.Id" class="accion">Entrada/Salida</a>
+                                <text> · </text>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                                <text> · </text>
+                                <a asp-action="CambiarEstado" asp-route-id="@item.Id" class="accion" onclick="return confirm('¿Cambiar el estado del insumo?');">Desactivar</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

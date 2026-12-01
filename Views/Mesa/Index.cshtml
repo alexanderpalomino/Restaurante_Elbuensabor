@@ -1,0 +1,67 @@
+@model List<Mesa>
+@{
+    ViewData["Title"] = "Salón y mesas";
+    var filtro = ViewBag.Estado as string ?? "";
+    string Clase(string e) { return e == "DISPONIBLE" ? "mesa-card" : e == "OCUPADA" ? "mesa-card ocupada" : "mesa-card reservada"; }
+    string Pill(string e) { return e == "DISPONIBLE" ? "pill pill-disponible" : e == "OCUPADA" ? "pill pill-ocupada" : "pill pill-reservada"; }
+    var grupos = Model.GroupBy(m => string.IsNullOrEmpty(m.Ubicacion) ? "Salón" : m.Ubicacion).OrderBy(g => g.Key);
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Atención al cliente</span><h2>Salón y mesas</h2><p>Controla la disponibilidad del local y asigna mesas a los pedidos.</p></div>
+    @if (User.IsInRole("ADMIN"))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Nueva mesa</a>
+    }
+</div>
+
+<div class="filtro-chips">
+    <a asp-action="Index" class="chip @(filtro == "" ? "activo" : "")">Todas (@Model.Count)</a>
+    <a asp-action="Index" asp-route-estado="DISPONIBLE" class="chip @(filtro == "DISPONIBLE" ? "activo" : "")">Disponibles (@Model.Count(m => m.Estado == "DISPONIBLE"))</a>
+    <a asp-action="Index" asp-route-estado="OCUPADA" class="chip @(filtro == "OCUPADA" ? "activo" : "")">Ocupadas (@Model.Count(m => m.Estado == "OCUPADA"))</a>
+    <a asp-action="Index" asp-route-estado="RESERVADA" class="chip @(filtro == "RESERVADA" ? "activo" : "")">Reservadas (@Model.Count(m => m.Estado == "RESERVADA"))</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">▦</span><strong>No hay mesas con este estado</strong>Cambia el filtro para ver las demás mesas.</div>
+}
+else
+{
+    @foreach (var grupo in grupos)
+    {
+        <div class="sala-titulo">@grupo.Key · @grupo.Count() mesa(s)</div>
+        <div class="mapa-salon">
+            @foreach (var item in grupo.OrderBy(m => m.Numero))
+            {
+                <div class="@Clase(item.Estado)">
+                    <div class="mesa-top"></div>
+                    <div class="mesa-body">
+                        <div class="mesa-num">Mesa @item.Numero</div>
+                        <div class="mesa-meta">@item.Capacidad personas · @(string.IsNullOrEmpty(item.Ubicacion) ? "Salón" : item.Ubicacion)</div>
+                        <span class="@Pill(item.Estado)">@item.Estado.ToLower()</span>
+                        <div class="mini-actions" style="margin-top:12px">
+                            @if (item.Estado == "DISPONIBLE")
+                            {
+                                <a asp-action="CambiarEstado" asp-route-id="@item.Id" asp-route-estado="OCUPADA" class="btn btn-gold">Ocupar</a>
+                                <a asp-action="CambiarEstado" asp-route-id="@item.Id" asp-route-estado="RESERVADA" class="btn btn-soft">Reservar</a>
+                            }
+                            else
+                            {
+                                <a asp-action="CambiarEstado" asp-route-id="@item.Id" asp-route-estado="DISPONIBLE" class="btn btn-soft">Liberar</a>
+                            }
+                            @if (item.Estado == "OCUPADA")
+                            {
+                                <a asp-controller="Pedido" asp-action="Create" asp-route-mesaId="@item.Id" class="btn btn-primary">+ Agregar pedido</a>
+                            }
+                            @if (User.IsInRole("ADMIN"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-outline-primary">Editar</a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('¿Eliminar la mesa @item.Numero?');"><button type="submit" class="btn btn-outline-primary">Eliminar</button></form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

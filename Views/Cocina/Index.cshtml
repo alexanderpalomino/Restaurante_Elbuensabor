@@ -1,0 +1,76 @@
+@model List<Pedido>
+@{
+    ViewData["Title"] = "Cocina";
+    var columnas = new[]
+    {
+        new { Estado = "PENDIENTE", Titulo = "Por comenzar", Clase = "columna-pendiente" },
+        new { Estado = "EN_PREPARACION", Titulo = "En preparación", Clase = "columna-preparacion" },
+        new { Estado = "LISTO", Titulo = "Listos para servir", Clase = "columna-listo" }
+    };
+}
+<meta http-equiv="refresh" content="90" />
+<div class="page-head">
+    <div><span class="eyebrow-line">Pantalla de comandas</span><h2>Cocina</h2><p>Recibe los pedidos del salón y actualiza su estado a medida que se preparan.</p></div>
+    <div class="quick-actions">
+        <span class="pill pill-pendiente">@Model.Count(p => p.Estado == "PENDIENTE") por iniciar</span>
+        <span class="pill pill-preparacion">@Model.Count(p => p.Estado == "EN_PREPARACION") en cocina</span>
+        <span class="pill pill-listo">@Model.Count(p => p.Estado == "LISTO") listos</span>
+        <a asp-action="Index" class="btn btn-soft">Actualizar</a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">♨</span><strong>Cocina al día</strong>No hay comandas pendientes. Los pedidos aparecerán aquí cuando el mesero los envíe.</div>
+}
+else
+{
+    <div class="comanda-board">
+        @foreach (var col in columnas)
+        {
+            <div class="ticket-column @col.Clase">
+                <div class="ticket-head"><span>@col.Titulo</span><span class="conteo">@Model.Count(p => p.Estado == col.Estado)</span></div>
+                @foreach (var item in Model.Where(p => p.Estado == col.Estado).OrderBy(p => p.FechaCreacion))
+                {
+                    var minutos = (int)(DateTime.Now - item.FechaCreacion).TotalMinutes;
+                    <div class="ticket">
+                        <span class="ticket-time">@item.FechaCreacion.ToString("HH:mm") · @minutos min</span>
+                        <div class="ticket-id">PED-@item.Id</div>
+                        <div class="ticket-mesa">MESA @item.MesaNumero · @item.MeseroNombre</div>
+                        <div style="margin-top:10px">
+                            @foreach (var d in item.Detalles)
+                            {
+                                <div class="ticket-line"><b>@d.Cantidad x</b> @d.PlatoNombre @(string.IsNullOrEmpty(d.Notas) ? "" : "(" + d.Notas + ")")</div>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(item.Observaciones))
+                        {
+                            <div class="ticket-obs"><b>Observaciones:</b>@item.Observaciones</div>
+                        }
+                        <div class="ticket-actions">
+                            @if (item.Estado == "PENDIENTE")
+                            {
+                                <a asp-action="Comenzar" asp-route-id="@item.Id" class="btn btn-primary">Comenzar preparación</a>
+                            }
+                            @if (item.Estado == "EN_PREPARACION")
+                            {
+                                <a asp-action="MarcarListo" asp-route-id="@item.Id" class="btn btn-gold">Marcar como listo</a>
+                            }
+                            @if (item.Estado == "LISTO")
+                            {
+                                <span class="pill pill-listo">Esperando al mesero</span>
+                            }
+                        </div>
+                        @if (item.Estado != "LISTO")
+                        {
+                            <form asp-action="Observacion" asp-route-id="@item.Id" method="post" style="margin:10px 0 0;display:flex;gap:6px">
+                                <input type="text" name="texto" maxlength="200" placeholder="Agregar observación" style="flex:1" />
+                                <button type="submit" class="btn btn-soft">+</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,51 @@
+@model Plato
+@{ bool nuevo = Model.Id == 0; ViewData["Title"] = nuevo ? "Nuevo plato" : "Editar plato"; }
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración de la carta</span><h2>@(nuevo ? "Nuevo plato" : "Editar plato")</h2><p>La imagen y el precio se muestran al tomar pedidos.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="@(nuevo ? "Create" : "Edit")" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <label>Categoría</label>
+        <select asp-for="CategoriaId" class="form-select" asp-items="@(new SelectList(ViewBag.Categorias, "Id", "Nombre"))">
+            <option value="0">-- Seleccione categoría --</option>
+        </select>
+        <label style="display:block;margin-top:14px">Nombre del plato</label>
+        <input asp-for="Nombre" class="form-control" />
+        <label style="display:block;margin-top:14px">Descripción</label>
+        <input asp-for="Descripcion" class="form-control" />
+        <label style="display:block;margin-top:14px">Precio (S/)</label>
+        <input asp-for="Precio" class="form-control" />
+        <div class="form-check" style="margin-top:16px"><input asp-for="Disponible" class="form-check-input" /><label class="form-check-label">Disponible para pedidos</label></div>
+
+        <div class="sala-titulo">Imagen del plato</div>
+        @if (!string.IsNullOrEmpty(Model.Imagen))
+        {
+            <img src="@Model.Imagen" alt="@Model.Nombre" style="max-height:120px;border-radius:10px;display:block;margin-bottom:10px" />
+            <div class="form-check"><input type="checkbox" name="quitarImagen" value="true" class="form-check-input" /><label class="form-check-label">Quitar imagen actual</label></div>
+        }
+        <input type="file" name="imagenArchivo" id="imagenArchivo" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/*" style="margin-top:10px" />
+        <small class="text-muted">JPG/PNG/WEBP · máx. 2 MB</small>
+        <img id="vistaPrevia" alt="Vista previa" style="max-height:120px;border-radius:10px;display:none;margin-top:10px" />
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">Guardar plato</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('imagenArchivo').addEventListener('change', function () {
+            var img = document.getElementById('vistaPrevia');
+            if (this.files && this.files[0]) {
+                img.src = URL.createObjectURL(this.files[0]);
+                img.style.display = 'block';
+            } else {
+                img.style.display = 'none';
+            }
+        });
+    </script>
+}

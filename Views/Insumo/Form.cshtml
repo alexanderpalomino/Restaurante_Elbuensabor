@@ -1,0 +1,32 @@
+@model Insumo
+@{
+    bool nuevo = Model.Id == 0;
+    ViewData["Title"] = nuevo ? "Nuevo insumo" : "Editar insumo";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración de inventario</span><h2>@(nuevo ? "Nuevo insumo" : "Editar insumo")</h2><p>Define la unidad de medida y los niveles de stock del restaurante.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="@(nuevo ? "Create" : "Edit")" method="post">
+        <input type="hidden" asp-for="Id" />
+        <label>Nombre</label><input asp-for="Nombre" class="form-control" required maxlength="150" />
+        <label style="display:block;margin-top:14px">Unidad de medida</label><input asp-for="Unidad" class="form-control" required maxlength="20" placeholder="KG, UND, L..." />
+        @if (nuevo)
+        {
+            <label style="display:block;margin-top:14px">Stock inicial</label><input asp-for="StockActual" type="number" class="form-control" step="0.001" min="0" required />
+        }
+        else
+        {
+            <input type="hidden" asp-for="StockActual" />
+            <label style="display:block;margin-top:14px">Stock actual</label><input class="form-control" value="@Model.StockActual.ToString("0.000") @Model.Unidad" disabled />
+            <small class="text-muted">Para cambiar el stock, registra una entrada o una salida desde el detalle del insumo.</small>
+        }
+        <label style="display:block;margin-top:14px">Stock mínimo (alerta)</label><input asp-for="StockMinimo" type="number" class="form-control" step="0.001" min="0" required />
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">@(nuevo ? "Registrar" : "Guardar cambios")</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>

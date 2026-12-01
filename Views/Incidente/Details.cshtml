@@ -1,0 +1,156 @@
+@model Incidente
+@{
+    ViewData["Title"] = "Incidente INC-" + Model.Id.ToString("000");
+}
+<div class="page-head">
+    <div>
+        <span class="eyebrow-line">Gestión de incidentes</span>
+        <h2>Incidente INC-@Model.Id.ToString("000")</h2>
+        <p>Registrado por @Model.ResponsableNombre el @Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm").</p>
+    </div>
+    <div class="quick-actions">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Editar</a>
+        <a asp-action="Index" class="btn btn-soft">← Historial</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('¿Eliminar el incidente y todo su historial?');">
+            <button type="submit" class="btn btn-outline-primary">Eliminar</button>
+        </form>
+    </div>
+</div>
+
+<div class="dash-grid" style="grid-template-columns:minmax(0,2fr) minmax(320px,1fr);align-items:start">
+    <div>
+        <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head">
+                <div><h5>Datos del incidente</h5><small>@Incidente.EtiquetaCategoria(Model.Categoria)</small></div>
+                <div><span class="@Incidente.ClasePrioridad(Model.Prioridad)">@Incidente.EtiquetaPrioridad(Model.Prioridad)</span> <span class="@Incidente.ClaseEstado(Model.Estado)">@Incidente.EtiquetaEstado(Model.Estado)</span></div>
+            </div>
+            <div class="panel-body">
+                <p style="white-space:pre-line;line-height:1.7;margin-top:0">@Model.Descripcion</p>
+                <div class="fila-resumen"><span>Fecha y hora del hecho</span><strong>@Model.Fecha.ToString("dd/MM/yyyy") · @Model.Hora</strong></div>
+                <div class="fila-resumen"><span>Responsable del registro</span><strong>@Model.ResponsableNombre</strong></div>
+                <div class="fila-resumen"><span>Asignado a</span><strong>@(string.IsNullOrWhiteSpace(Model.AsignadoNombre) ? "Sin asignar" : Model.AsignadoNombre)</strong></div>
+                <div class="fila-resumen"><span>Fecha de cierre</span><strong>@(Model.FechaCierre.HasValue ? Model.FechaCierre.Value.ToString("dd/MM/yyyy HH:mm") : "Aún abierto")</strong></div>
+            </div>
+        </div>
+
+        <div class="dash-grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-bottom:16px">
+            <div class="panel">
+                <div class="panel-head"><div><h5>Acciones tomadas</h5><small>Respuesta inmediata</small></div></div>
+                <div class="panel-body"><p style="white-space:pre-line;margin:0;line-height:1.7">@(string.IsNullOrWhiteSpace(Model.Acciones) ? "Sin acciones registradas." : Model.Acciones)</p></div>
+            </div>
+            <div class="panel">
+                <div class="panel-head"><div><h5>Observaciones</h5><small>Notas de seguimiento</small></div></div>
+                <div class="panel-body"><p style="white-space:pre-line;margin:0;line-height:1.7">@(string.IsNullOrWhiteSpace(Model.Observaciones) ? "Sin observaciones." : Model.Observaciones)</p></div>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><div><h5>Historial de seguimiento</h5><small>@Model.Seguimientos.Count acción(es) registradas</small></div></div>
+            <div class="panel-body">
+                @if (Model.Seguimientos.Any())
+                {
+                    <ul class="lista-simple">
+                        @foreach (var seguimiento in Model.Seguimientos)
+                        {
+                            <li style="padding:12px 0">
+                                <strong>@seguimiento.Accion</strong>
+                                <span class="text-muted" style="float:right;font-size:10px">@seguimiento.Fecha.ToString("dd/MM/yyyy HH:mm")</span>
+                                <br /><small class="text-muted">@seguimiento.UsuarioNombre</small>
+                                @if (!string.IsNullOrWhiteSpace(seguimiento.Observacion))
+                                {
+                                    <p style="margin:7px 0 0;white-space:pre-line;line-height:1.6">@seguimiento.Observacion</p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state"><strong>Sin seguimiento todavía</strong>Registra la primera acción realizada sobre este incidente.</div>
+                }
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><div><h5>Evidencias</h5><small>@Model.Evidencias.Count archivo(s) adjunto(s)</small></div></div>
+            <div class="panel-body">
+                @if (Model.Evidencias.Any())
+                {
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">
+                        @foreach (var evidencia in Model.Evidencias)
+                        {
+                            <div style="border:1px solid var(--line);border-radius:11px;padding:10px;background:#fffdfa">
+                                @if (evidencia.EsImagen)
+                                {
+                                    <a href="/@evidencia.Ruta" target="_blank"><img src="/@evidencia.Ruta" alt="@evidencia.NombreArchivo" style="width:100%;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px" /></a>
+                                }
+                                else
+                                {
+                                    <div style="height:110px;display:grid;place-items:center;background:#f7f2ec;border-radius:8px;margin-bottom:8px;font-size:30px;color:var(--accent)">▤</div>
+                                }
+                                <a href="/@evidencia.Ruta" target="_blank" style="font-size:11px;font-weight:700;word-break:break-word">@evidencia.NombreArchivo</a>
+                                <small class="text-muted" style="display:block;margin-top:4px">@evidencia.PesoTexo · @evidencia.Fecha.ToString("dd/MM/yyyy")</small>
+                                <form asp-action="EliminarEvidencia" method="post" style="margin:7px 0 0" onsubmit="return confirm('¿Eliminar esta evidencia?');">
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <input type="hidden" name="evidencia" value="@evidencia.Id" />
+                                    <button type="submit" class="btn btn-outline-primary" style="font-size:10px;padding:5px 9px">Eliminar</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state"><strong>Sin evidencias</strong>Adjunta fotografías o documentos que respalden el incidente.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><div><h5>Cambiar estado</h5><small>Seguimiento del caso</small></div></div>
+            <div class="panel-body">
+                <form asp-action="CambiarEstado" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <label>Nuevo estado</label>
+                    <select name="estado" class="form-select">
+                        @foreach (var estado in Incidente.Estados)
+                        {
+                            <option value="@estado" selected="@(Model.Estado == estado)">@Incidente.EtiquetaEstado(estado)</option>
+                        }
+                    </select>
+                    <label style="display:block;margin-top:12px">Comentario</label>
+                    <textarea name="comentario" class="form-control" rows="2" maxlength="2000" placeholder="Detalle del cambio de estado"></textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top:12px">Actualizar estado</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><div><h5>Agregar seguimiento</h5><small>Acciones y observaciones</small></div></div>
+            <div class="panel-body">
+                <form asp-action="AgregarSeguimiento" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <label>Acción realizada</label>
+                    <input type="text" name="accion" class="form-control" maxlength="255" required placeholder="Ej. Se revisó el equipo de cocina" />
+                    <label style="display:block;margin-top:12px">Observación</label>
+                    <textarea name="observacion" class="form-control" rows="3" maxlength="2000" placeholder="Detalle adicional del seguimiento"></textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top:12px">Registrar seguimiento</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><div><h5>Adjuntar evidencia</h5><small>Fotografías o documentos</small></div></div>
+            <div class="panel-body">
+                <form asp-action="SubirEvidencia" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="file" name="evidencias" class="form-control" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+                    <small class="text-muted">Máximo 5 MB por archivo.</small>
+                    <button type="submit" class="btn btn-primary" style="margin-top:12px">Subir evidencia</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

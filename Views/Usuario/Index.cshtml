@@ -1,0 +1,64 @@
+@model List<Usuario>
+@{
+    ViewData["Title"] = "Personal";
+    string Pill(string r)
+    {
+        return r switch
+        {
+            "ADMIN" => "pill pill-entregado",
+            "MESERO" => "pill pill-preparacion",
+            "COCINERO" => "pill pill-pendiente",
+            _ => "pill pill-listo"
+        };
+    }
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración del equipo</span><h2>Personal</h2><p>Gestiona las cuentas y los permisos de cada puesto.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Registrar personal</a>
+</div>
+
+<div class="toolbar">
+    <form method="get">
+        <div>
+            <label>Nombre o correo</label>
+            <input type="text" name="buscar" value="@ViewBag.Buscar" placeholder="Buscar" />
+        </div>
+        <div>
+            <label>Rol</label>
+            <select name="rol">
+                <option value="">-- Todos --</option>
+                @foreach (var r in new[] { "ADMIN", "MESERO", "COCINERO", "CAJERO" })
+                {
+                    <option value="@r" selected="@((string)ViewBag.Rol == r)">@r</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a asp-action="Index" class="btn btn-soft">Limpiar</a>
+    </form>
+    <span class="pill pill-preparacion">@Model.Count persona(s)</span>
+</div>
+
+<div class="panel">
+    <div class="panel-body tight">
+        <table>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.NombreCompleto</strong></td>
+                        <td>@item.Email</td>
+                        <td><span class="@Pill(item.Rol)">@item.Rol</span></td>
+                        <td><span class="@(item.Activo ? "pill pill-disponible" : "pill pill-cancelado")">@(item.Activo ? "Activo" : "Inactivo")</span></td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                            <text> · </text>
+                            <a asp-action="CambiarEstado" asp-route-id="@item.Id" class="accion">@(item.Activo ? "Desactivar" : "Activar")</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

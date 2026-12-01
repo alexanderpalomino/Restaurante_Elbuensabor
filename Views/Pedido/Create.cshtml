@@ -1,0 +1,99 @@
+@model Pedido
+@{
+    ViewData["Title"] = "Registrar pedido";
+    var mesas = (List<Mesa>)ViewBag.Mesas;
+    var meseros = (List<Usuario>)ViewBag.Meseros;
+    var platos = (List<Plato>)ViewBag.Platos;
+    int i = 0;
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Atención en salón</span><h2>Registrar pedido</h2><p>Elige la mesa y los platos. En mesas ocupadas se crea una nueva comanda sin modificar pedidos anteriores.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+
+<form asp-action="Create" method="post">
+    <div class="panel" style="margin-bottom:16px">
+        <div class="panel-head"><div><h5>Datos del pedido</h5><small>Identifica quién atiende y en qué mesa</small></div></div>
+        <div class="panel-body">
+            <div class="dash-grid three" style="margin-bottom:0">
+                <div>
+                    <label>Mesero</label>
+                    <select asp-for="MeseroId" class="form-select" asp-items="@(new SelectList(meseros, "Id", "NombreCompleto"))">
+                        <option value="0">-- Seleccione mesero --</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Mesa</label>
+                    <select asp-for="MesaId" class="form-select">
+                        <option value="0">-- Seleccione mesa --</option>
+                        @foreach (var m in mesas)
+                        {
+                            var bloqueada = m.Estado == "RESERVADA";
+                            var motivo = m.EnUso ? "OCUPADA - permite pedido adicional" : (m.Estado == "RESERVADA" ? "RESERVADA" : m.Estado);
+                            <option value="@m.Id" disabled="@bloqueada">Mesa @m.Numero (@m.Capacidad personas) - @motivo</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label>Observaciones para cocina</label>
+                    <textarea asp-for="Observaciones" class="form-control" rows="2" maxlength="255" placeholder="Ej. Sin cebolla, punto de cocción..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head"><div><h5>Carta del restaurante</h5><small>Ingresa la cantidad de cada plato que deseas pedir</small></div><span class="pill pill-listo" id="resumen">0 platos</span></div>
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th></th><th>Categoría</th><th>Plato</th><th>Precio</th><th>Cantidad</th><th>Nota</th></tr></thead>
+                <tbody>
+                    @foreach (var p in platos)
+                    {
+                        <tr>
+                            <td style="width:60px">
+                                @if (!string.IsNullOrEmpty(p.Imagen))
+                                {
+                                    <img src="@p.Imagen" alt="@p.Nombre" style="width:42px;height:42px;object-fit:cover;border-radius:8px" />
+                                }
+                            </td>
+                            <td><span class="pill pill-preparacion">@p.Categoria</span></td>
+                            <td><strong>@p.Nombre</strong></td>
+                            <td>S/ @p.Precio.ToString("0.00")</td>
+                            <td style="width:100px">
+                                <input type="hidden" name="Detalles[@i].PlatoId" value="@p.Id" />
+                                <input type="number" name="Detalles[@i].Cantidad" min="0" max="50" value="0" class="qty form-control" data-precio="@p.Precio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                            </td>
+                            <td><input type="text" name="Detalles[@i].Notas" maxlength="255" class="form-control" placeholder="Opcional" /></td>
+                        </tr>
+                        i++;
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0">
+            <div><span style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px">Total del pedido</span><div class="cuenta-total" id="total">S/ 0.00</div></div>
+            <div class="quick-actions">
+                <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Enviar pedido a cocina</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        function recalcular() {
+            var total = 0, productos = 0;
+            document.querySelectorAll('.qty').forEach(function (q) {
+                var n = parseInt(q.value) || 0;
+                if (n > 0) productos += n;
+                total += n * parseFloat(q.dataset.precio);
+            });
+            document.getElementById('total').textContent = 'S/ ' + total.toFixed(2);
+            document.getElementById('resumen').textContent = productos + ' plato(s)';
+        }
+        document.querySelectorAll('.qty').forEach(function (q) { q.addEventListener('input', recalcular); });
+    </script>
+}

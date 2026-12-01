@@ -1,0 +1,26 @@
+@{ ViewData["Title"] = "Iniciar sesión"; }
+<div class="login-wrap">
+    <div class="login-art">
+        <span class="marca">EL BUEN SABOR · RESTAURANTE</span>
+        <h1>Un servicio<span style="color:#e2a06f"> en orden</span>, de la mesa a la caja.</h1>
+        <p>Gestiona pedidos, comandas, mesas y cobros desde un solo lugar. Cada miembro del equipo accede solo a las herramientas de su puesto.</p>
+        <div class="roles"><span>Administrador</span><span>Mesero</span><span>Cocinero</span><span>Cajero</span></div>
+    </div>
+    <div class="login-form">
+        <h2>Bienvenido al equipo</h2>
+        <p class="sub">Ingresa con tu cuenta de trabajo para comenzar tu turno.</p>
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger app-alert">@ViewBag.Error</div>
+        }
+        <form asp-action="Login" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <label>Correo electrónico</label>
+            <input name="email" type="email" class="form-control" placeholder="nombre@elbuensabor.pe" required autofocus />
+            <label>Contraseña</label>
+            <input name="password" type="password" class="form-control" placeholder="Tu contraseña" required />
+            <button type="submit" class="btn btn-primary">Ingresar al sistema</button>
+        </form>
+        <div class="login-nota">Acceso restringido al personal del restaurante · Demo: admin@elbuensabor.pe / admin123</div>
+    </div>
+</div>

@@ -1,0 +1,22 @@
+@model Pedido
+@{
+    ViewData["Title"] = "Cancelar pedido";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Salón · cancelación</span><h2>Cancelar pedido PED-@Model.Id</h2><p>Mesa @Model.MesaNumero · Total S/ @Model.Total.ToString("0.00") · Estado: @Model.Estado</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger app-alert">@ViewBag.Error</div>
+}
+<div class="simple-form">
+    <form asp-action="Cancelar" asp-route-id="@Model.Id" method="post">
+        <label>Motivo de la cancelación</label>
+        <textarea name="motivo" rows="3" maxlength="200" class="form-control" placeholder="Indica por qué se cancela el pedido" required></textarea>
+        <div class="quick-actions" style="margin-top:18px">
+            <button type="submit" class="btn btn-primary">Confirmar cancelación</button>
+            <a asp-action="Index" class="btn btn-soft">Volver</a>
+        </div>
+    </form>
+</div>

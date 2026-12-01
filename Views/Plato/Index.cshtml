@@ -1,0 +1,72 @@
+@model List<Plato>
+@{
+    ViewData["Title"] = "Carta y platos";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración de la carta</span><h2>Carta y platos</h2><p>Configura los platos, precios y disponibilidad del restaurante.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Nuevo plato</a>
+</div>
+
+<div class="toolbar">
+    <form method="get">
+        <div>
+            <label>Nombre del plato</label>
+            <input type="text" name="buscar" value="@ViewBag.Buscar" placeholder="Buscar" />
+        </div>
+        <div>
+            <label>Categoría</label>
+            <select name="categoriaId" asp-items="@(new SelectList((List<Categoria>)ViewBag.Categorias, "Id", "Nombre", (long)ViewBag.CategoriaId))">
+                <option value="0">-- Todas --</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <a asp-action="Index" class="btn btn-soft">Limpiar</a>
+    </form>
+    <span class="pill pill-preparacion">@Model.Count plato(s)</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">♧</span><strong>No se encontraron platos</strong>Agrega platos a la carta o cambia los filtros.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th></th><th>Plato</th><th>Categoría</th><th>Descripción</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td style="width:70px">
+                                @if (!string.IsNullOrEmpty(item.Imagen))
+                                {
+                                    <img src="@item.Imagen" alt="@item.Nombre" style="width:52px;height:52px;object-fit:cover;border-radius:8px" />
+                                }
+                                else
+                                {
+                                    <span class="text-muted" style="font-size:18px">♧</span>
+                                }
+                            </td>
+                            <td><strong>@item.Nombre</strong></td>
+                            <td><span class="pill pill-preparacion">@item.Categoria</span></td>
+                            <td>@item.Descripcion</td>
+                            <td><strong>S/ @item.Precio.ToString("0.00")</strong></td>
+                            <td><span class="@(item.Disponible ? "pill pill-disponible" : "pill pill-cancelado")">@(item.Disponible ? "Disponible" : "Agotado")</span></td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                                <text> · </text>
+                                <a asp-action="Receta" asp-route-id="@item.Id" class="accion">Receta</a>
+                                <text> · </text>
+                                <a asp-action="CambiarDisponibilidad" asp-route-id="@item.Id" class="accion">@(item.Disponible ? "Agotar" : "Disponible")</a>
+                                <text> · </text>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline" onsubmit="return confirm('¿Eliminar el plato?');"><button type="submit" class="btn btn-outline-primary">Eliminar</button></form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

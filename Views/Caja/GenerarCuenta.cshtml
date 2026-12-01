@@ -1,0 +1,171 @@
+@model Cuenta
+@{
+    ViewData["Title"] = "Cuenta de la mesa";
+    var promos = (List<Promocion>)ViewBag.Promociones;
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Emisión de cuenta</span><h2>Cuenta · Mesa @Model.MesaNumero</h2><p>@Model.CantidadPedidos pedido(s) entregados pendientes de pago.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver a caja</a>
+</div>
+
+<div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><h5>Promoción de la cuenta</h5><small>Se aplica sobre el subtotal antes del IGV</small></div></div>
+    <div class="panel-body">
+        <form method="get" asp-action="GenerarCuenta">
+            <input type="hidden" name="id" value="@Model.MesaId" />
+            <select name="promocionId" class="form-select" onchange="this.form.submit()">
+                <option value="">-- Sin promoción --</option>
+                @foreach (var pr in promos)
+                {
+                    <option value="@pr.Id" selected="@(Model.PromocionId == pr.Id)">@pr.Nombre · @pr.Etiqueta</option>
+                }
+            </select>
+        </form>
+    </div>
+</div>
+
+<div class="dash-grid three">
+    <div class="receipt">
+        <h4>EL BUEN SABOR</h4>
+        <div style="text-align:center;color:var(--muted);font-size:10px;letter-spacing:1px;margin-bottom:14px">CUENTA · MESA @Model.MesaNumero · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</div>
+        @foreach (var p in Model.Pedidos)
+        {
+            <div style="margin-top:10px;font-size:10px;font-weight:800;color:var(--accent-dark);letter-spacing:.6px">PED-@p.Id</div>
+            foreach (var d in p.Detalles)
+            {
+                <div class="receipt-row"><span>@d.Cantidad x @d.PlatoNombre</span><strong>S/ @d.Subtotal.ToString("0.00")</strong></div>
+            }
+        }
+        <div class="receipt-row" style="margin-top:12px"><span>Subtotal</span><span>S/ @Model.Subtotal.ToString("0.00")</span></div>
+        @if (!string.IsNullOrEmpty(Model.PromocionNombre))
+        {
+            <div class="receipt-row"><span>@Model.PromocionNombre</span><span>Aplicada</span></div>
+        }
+        @if (Model.Descuento > 0)
+        {
+            <div class="receipt-row" style="color:var(--gold)"><span>Descuento · @Model.PromocionNombre</span><span>-S/ @Model.Descuento.ToString("0.00")</span></div>
+        }
+        <div class="receipt-row"><span>Base imponible</span><span>S/ @Model.BaseImponible.ToString("0.00")</span></div>
+        <div class="receipt-row"><span>IGV (18%)</span><span>S/ @Model.Igv.ToString("0.00")</span></div>
+        <div class="receipt-row total"><span>TOTAL A COBRAR</span><span>S/ @Model.Total.ToString("0.00")</span></div>
+        <div style="text-align:center;color:var(--muted);font-size:10px;margin-top:18px">¡Gracias por su visita!</div>
+    </div>
+
+    <div style="grid-column:span 2">
+        <div class="pay-box">
+            <h5 style="font-family:Manrope,sans-serif;font-weight:800;margin:0 0 5px">Registrar pago</h5>
+            <p class="text-muted" style="font-size:11px;margin-bottom:18px">Puedes dividir la cuenta entre varios métodos de pago.</p>
+            <form asp-action="Pagar" asp-route-id="@Model.MesaId" method="post">
+                <input type="hidden" name="promocionId" value="@Model.PromocionId" />
+                <input type="hidden" name="pedidosEsperados" value="@(string.Join(",", Model.Pedidos.Select(p => p.Id).OrderBy(id => id)))" />
+                <div id="metodos">
+                    <div class="fila-pago" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px">
+                        <div style="display:grid;grid-template-columns:1.1fr .8fr 1fr auto;gap:8px;align-items:end">
+                            <div>
+                                <label>Método</label>
+                                <select name="pagos[0].Metodo" class="form-select" required>
+                                    <option value="EFECTIVO">Efectivo</option>
+                                    <option value="YAPE_PLIN">Yape / Plin</option>
+                                    <option value="TARJETA_POS">Tarjeta POS</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Monto (S/)</label>
+                                <input type="number" name="pagos[0].Monto" class="form-control" step="0.01" min="0.01" required value="@Model.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                            </div>
+                            <div>
+                                <label>Referencia</label>
+                                <input type="text" name="pagos[0].Referencia" class="form-control" maxlength="100" placeholder="Opcional" />
+                            </div>
+                            <button type="button" class="btn btn-soft quitar" style="display:none">✕</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px">
+                    <button type="button" id="agregar" class="btn btn-outline-primary">+ Agregar método</button>
+                    <div class="form-text">Suma: <b id="suma">S/ @Model.Total.ToString("0.00")</b> · Falta: <b id="diff">S/ 0.00</b></div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+                    @if (Model.Total > 0)
+                    {
+                        <button type="submit" class="btn btn-primary">Confirmar y registrar pago</button>
+                    }
+                    else
+                    {
+                        <p class="alert alert-danger">La promoción cubre toda la cuenta. Selecciona otra promoción para registrar un pago positivo.</p>
+                    }
+                    <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<template id="filaPago">
+    <div class="fila-pago" style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px">
+        <div style="display:grid;grid-template-columns:1.1fr .8fr 1fr auto;gap:8px;align-items:end">
+            <div>
+                <label>Método</label>
+                <select name="pagos[__i__].Metodo" class="form-select" required>
+                    <option value="EFECTIVO">Efectivo</option>
+                    <option value="YAPE_PLIN">Yape / Plin</option>
+                    <option value="TARJETA_POS">Tarjeta POS</option>
+                </select>
+            </div>
+            <div>
+                <label>Monto (S/)</label>
+                <input type="number" name="pagos[__i__].Monto" class="form-control" step="0.01" min="0.01" required value="0.00" />
+            </div>
+            <div>
+                <label>Referencia</label>
+                <input type="text" name="pagos[__i__].Referencia" class="form-control" maxlength="100" placeholder="Opcional" />
+            </div>
+            <button type="button" class="btn btn-soft quitar">✕</button>
+        </div>
+    </div>
+</template>
+
+@section Scripts {
+    <script>
+        var total = @Model.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        var contenedor = document.getElementById('metodos');
+        var plantilla = document.getElementById('filaPago').innerHTML;
+        var indice = 1;
+        function reindexar() {
+            var filas = contenedor.querySelectorAll('.fila-pago');
+            for (var i = 0; i < filas.length; i++) {
+                var sel = filas[i].querySelector('select');
+                var monto = filas[i].querySelector('input[type=number]');
+                var ref = filas[i].querySelector('input[type=text]');
+                sel.name = 'pagos[' + i + '].Metodo';
+                monto.name = 'pagos[' + i + '].Monto';
+                ref.name = 'pagos[' + i + '].Referencia';
+                var quitar = filas[i].querySelector('.quitar');
+                quitar.style.display = i === 0 ? 'none' : '';
+            }
+            indice = filas.length;
+            actualizar();
+        }
+        function actualizar() {
+            var montos = contenedor.querySelectorAll('input[type=number]');
+            var suma = 0;
+            for (var i = 0; i < montos.length; i++) suma += parseFloat(montos[i].value) || 0;
+            suma = Math.round(suma * 100) / 100;
+            document.getElementById('suma').textContent = 'S/ ' + suma.toFixed(2);
+            document.getElementById('diff').textContent = 'S/ ' + Math.max(0, total - suma).toFixed(2);
+        }
+        document.getElementById('agregar').addEventListener('click', function () {
+            contenedor.insertAdjacentHTML('beforeend', plantilla.replace(/__i__/g, indice));
+            indice++;
+            reindexar();
+        });
+        contenedor.addEventListener('click', function (e) {
+            if (e.target.classList.contains('quitar') && contenedor.querySelectorAll('.fila-pago').length > 1) {
+                e.target.closest('.fila-pago').remove();
+                reindexar();
+            }
+        });
+        contenedor.addEventListener('input', actualizar);
+        actualizar();
+    </script>
+}

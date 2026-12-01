@@ -1,0 +1,62 @@
+@model Pedido
+@{
+    ViewData["Title"] = "Detalle del pedido";
+    var pill = Model.Estado switch
+    {
+        "PENDIENTE" => "pill pill-pendiente",
+        "EN_PREPARACION" => "pill pill-preparacion",
+        "LISTO" => "pill pill-listo",
+        "ENTREGADO" => "pill pill-entregado",
+        "PAGADO" => "pill pill-pagado",
+        _ => "pill pill-cancelado"
+    };
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Detalle del pedido</span><h2>PED-@Model.Id</h2><p>Mesa @Model.MesaNumero · @Model.MeseroNombre · @Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</p></div>
+    <div class="quick-actions"><span class="@pill">@Model.Estado.Replace("_", " ")</span><a asp-action="Index" class="btn btn-soft">← Volver</a></div>
+</div>
+
+<div class="dash-grid">
+    <div class="panel">
+        <div class="panel-head"><div><h5>Platos del pedido</h5><small>@Model.CantidadPlatos producto(s) solicitado(s)</small></div></div>
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th>Plato</th><th>Notas</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Detalles)
+                    {
+                        <tr><td><strong>@d.PlatoNombre</strong></td><td>@d.Notas</td><td>@d.Cantidad</td><td>S/ @d.PrecioUnitario.ToString("0.00")</td><td>S/ @d.Subtotal.ToString("0.00")</td></tr>
+                    }
+                </tbody>
+                <tfoot><tr style="background:#faf6f1;font-weight:800"><td colspan="4">Total</td><td>S/ @Model.Total.ToString("0.00")</td></tr></tfoot>
+            </table>
+            @if (!string.IsNullOrEmpty(Model.Observaciones))
+            {
+                <div class="ticket-obs" style="margin-top:14px"><b>Observaciones:</b><br />@Html.Raw(Html.Encode(Model.Observaciones).Replace("\n", "<br />"))</div>
+            }
+        </div>
+    </div>
+    @if ((User.IsInRole("ADMIN") || User.IsInRole("MESERO")) && new[] { "PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO" }.Contains(Model.Estado))
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Acciones del pedido</h5><small>Gestiona el servicio desde aquí</small></div></div>
+            <div class="panel-body">
+                <div class="quick-actions">
+                    <a asp-action="CambiarMesa" asp-route-id="@Model.Id" class="btn btn-soft">Cambiar mesa</a>
+                    @if (Model.Estado == "EN_PREPARACION")
+                    {
+                        <a asp-action="AgregarPlatos" asp-route-id="@Model.Id" class="btn btn-primary">Agregar platos</a>
+                    }
+                    @if (Model.Estado == "ENTREGADO")
+                    {
+                        <a asp-action="Create" asp-route-mesaId="@Model.MesaId" class="btn btn-primary">+ Agregar pedido</a>
+                    }
+                    @if (Model.Estado == "LISTO")
+                    {
+                        <a asp-action="Entregar" asp-route-id="@Model.Id" class="btn btn-gold">Entregar al cliente</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,26 @@
+@model Usuario
+@{
+    bool nuevo = Model.Id == 0;
+    ViewData["Title"] = nuevo ? "Registrar personal" : "Editar personal";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración del equipo</span><h2>@(nuevo ? "Registrar personal" : "Editar personal")</h2><p>Cada rol tiene acceso solo a los módulos de su puesto.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="@(nuevo ? "Create" : "Edit")" method="post">
+        <input type="hidden" asp-for="Id" />
+        <label>Nombre</label><input asp-for="Nombre" class="form-control" required />
+        <label style="display:block;margin-top:14px">Apellido</label><input asp-for="Apellido" class="form-control" required />
+        <label style="display:block;margin-top:14px">Correo electrónico</label><input asp-for="Email" type="email" class="form-control" required />
+        <label style="display:block;margin-top:14px">Contraseña @(nuevo ? "" : "(dejar vacía para conservar)")</label><input asp-for="Password" type="password" value="" class="form-control" minlength="6" required="@nuevo" />
+        <label style="display:block;margin-top:14px">Rol del restaurante</label>
+        <select asp-for="Rol" class="form-select"><option value="MESERO">Mesero</option><option value="COCINERO">Cocinero</option><option value="CAJERO">Cajero</option><option value="ADMIN">Administrador</option></select>
+        <div class="form-check" style="margin-top:16px"><input asp-for="Activo" class="form-check-input" /><label class="form-check-label">Usuario activo</label></div>
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">@(nuevo ? "Registrar" : "Guardar cambios")</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>

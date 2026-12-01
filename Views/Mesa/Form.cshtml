@@ -1,0 +1,22 @@
+@model Mesa
+@{ bool nuevo = Model.Id == 0; ViewData["Title"] = nuevo ? "Nueva mesa" : "Editar mesa"; }
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración del salón</span><h2>@(nuevo ? "Nueva mesa" : "Editar mesa")</h2><p>Configura la capacidad y ubicación de la mesa.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="@(nuevo ? "Create" : "Edit")" method="post">
+        <input type="hidden" asp-for="Id" />
+        <label>Número de mesa</label>
+        <input asp-for="Numero" class="form-control" />
+        <label style="display:block;margin-top:14px">Capacidad (personas)</label>
+        <input asp-for="Capacidad" class="form-control" />
+        <label style="display:block;margin-top:14px">Ubicación</label>
+        <input asp-for="Ubicacion" class="form-control" placeholder="Ej. Salón principal o Terraza" />
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">Guardar mesa</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,139 @@
+@model List<Incidente>
+@{
+    ViewData["Title"] = "Gestión de incidentes";
+    Incidente.Resumen resumen = ViewBag.Resumen;
+    string estadoActual = ViewBag.Estado ?? "";
+    string categoriaActual = ViewBag.Categoria ?? "";
+    string prioridadActual = ViewBag.Prioridad ?? "";
+    string buscarActual = ViewBag.Buscar ?? "";
+    string Recortar(string texto, int maximo)
+    {
+        if (string.IsNullOrWhiteSpace(texto)) return "";
+        return texto.Length <= maximo ? texto : texto.Substring(0, maximo) + "…";
+    }
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración del restaurante</span><h2>Gestión de incidentes</h2><p>Registra, asigna y da seguimiento a los incidentes operativos.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Registrar incidente</a>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi kpi-red">
+        <span class="kpi-icon">⚠</span>
+        <div class="kpi-label">Incidentes abiertos</div>
+        <div class="kpi-value">@(resumen.Pendientes + resumen.EnProceso)</div>
+        <div class="kpi-hint">@resumen.Pendientes pendientes · @resumen.EnProceso en proceso</div>
+    </div>
+    <div class="kpi kpi-gold">
+        <span class="kpi-icon">!</span>
+        <div class="kpi-label">Prioridad crítica</div>
+        <div class="kpi-value">@resumen.Criticos</div>
+        <div class="kpi-hint">Casos críticos aún sin cerrar</div>
+    </div>
+    <div class="kpi kpi-green">
+        <span class="kpi-icon">✓</span>
+        <div class="kpi-label">Resueltos</div>
+        <div class="kpi-value">@resumen.Resueltos</div>
+        <div class="kpi-hint">Solucionados pendientes de cierre</div>
+    </div>
+    <div class="kpi">
+        <span class="kpi-icon">▤</span>
+        <div class="kpi-label">Historial total</div>
+        <div class="kpi-value">@resumen.Total</div>
+        <div class="kpi-hint">@resumen.Cerrados cerrados en el historial</div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <form method="get" asp-action="Index">
+        <div>
+            <label>Estado</label>
+            <select name="estado" class="form-select">
+                <option value="">Todos</option>
+                @foreach (var estado in Incidente.Estados)
+                {
+                    <option value="@estado" selected="@(estadoActual == estado)">@Incidente.EtiquetaEstado(estado)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Categoría</label>
+            <select name="categoria" class="form-select">
+                <option value="">Todas</option>
+                @foreach (var categoria in Incidente.Categorias)
+                {
+                    <option value="@categoria" selected="@(categoriaActual == categoria)">@Incidente.EtiquetaCategoria(categoria)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Prioridad</label>
+            <select name="prioridad" class="form-select">
+                <option value="">Todas</option>
+                @foreach (var prioridad in Incidente.Prioridades)
+                {
+                    <option value="@prioridad" selected="@(prioridadActual == prioridad)">@Incidente.EtiquetaPrioridad(prioridad)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Buscar</label>
+            <input type="text" name="buscar" value="@buscarActual" class="form-control" placeholder="Descripción o responsable" />
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-soft">Limpiar</a>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">⚠</span><strong>No hay incidentes registrados</strong>Registra el primer incidente para iniciar el historial de seguimiento.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-body tight">
+            <div style="overflow-x:auto">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Incidente</th>
+                        <th>Fecha y hora</th>
+                        <th>Categoría</th>
+                        <th>Descripción</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Asignado</th>
+                        <th>Seguimiento</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>INC-@item.Id.ToString("000")</strong><br /><small class="text-muted">@item.ResponsableNombre</small></td>
+                            <td>@item.Fecha.ToString("dd/MM/yyyy")<br /><small class="text-muted">@item.Hora</small></td>
+                            <td><span class="pill pill-categoria">@Incidente.EtiquetaCategoria(item.Categoria)</span></td>
+                            <td>@Recortar(item.Descripcion, 90)</td>
+                            <td><span class="@Incidente.ClasePrioridad(item.Prioridad)">@Incidente.EtiquetaPrioridad(item.Prioridad)</span></td>
+                            <td><span class="@Incidente.ClaseEstado(item.Estado)">@Incidente.EtiquetaEstado(item.Estado)</span></td>
+                            <td>@(string.IsNullOrWhiteSpace(item.AsignadoNombre) ? "Sin asignar" : item.AsignadoNombre)</td>
+                            <td>@item.TotalSeguimientos acciones<br /><small class="text-muted">@item.TotalEvidencias evidencia(s)</small></td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="accion">Ver</a>
+                                <text> · </text>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </div>
+}

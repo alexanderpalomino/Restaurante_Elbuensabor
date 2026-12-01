@@ -1,0 +1,318 @@
+@model Dashboard
+@{
+    ViewData["Title"] = "Panel principal";
+    var rol = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "PERSONAL";
+    var rolTexto = rol == "ADMIN" ? "Administrador" : rol == "MESERO" ? "Mesero" : rol == "COCINERO" ? "Cocinero" : rol == "CAJERO" ? "Cajero" : "Personal";
+    var hora = DateTime.Now.Hour;
+    var saludo = hora < 12 ? "Buenos días" : hora < 20 ? "Buenas tardes" : "Buenas noches";
+    string EstadoClase(string e)
+    {
+        return e switch
+        {
+            "PENDIENTE" => "pill pill-pendiente",
+            "EN_PREPARACION" => "pill pill-preparacion",
+            "LISTO" => "pill pill-listo",
+            "ENTREGADO" => "pill pill-entregado",
+            "PAGADO" => "pill pill-pagado",
+            _ => "pill pill-cancelado"
+        };
+    }
+}
+<div class="intro">
+    <span class="saludo">@saludo · @DateTime.Now.ToString("dddd, dd MMMM")</span>
+    <h1>El Buen Sabor</h1>
+    <p class="lead">Hola, @User.Identity.Name. Este es el estado del servicio en este momento.</p>
+    <span class="intro-role">@rolTexto · acceso al sistema</span>
+</div>
+
+<div class="kpi-grid">
+    @if (rol == "ADMIN" || rol == "MESERO")
+    {
+        <div class="kpi kpi-red">
+            <span class="kpi-icon">▦</span>
+            <div class="kpi-label">Mesas ocupadas</div>
+            <div class="kpi-value">@Model.MesasOcupadas<small style="font-size:14px;color:var(--muted)">/@Model.TotalMesas</small></div>
+            <div class="kpi-hint">@Model.MesasDisponibles disponibles · @Model.MesasReservadas reservadas</div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon">▤</span>
+            <div class="kpi-label">Pedidos en curso</div>
+            <div class="kpi-value">@Model.PedidosActivos</div>
+            <div class="kpi-hint">@Model.PedidosHoy registrados hoy</div>
+        </div>
+    }
+    @if (rol == "ADMIN")
+    {
+        <div class="kpi kpi-blue">
+            <span class="kpi-icon">♨</span>
+            <div class="kpi-label">Comandas en cocina</div>
+            <div class="kpi-value">@(Model.PedidosPendientes + Model.PedidosEnPreparacion)</div>
+            <div class="kpi-hint">@Model.PedidosPendientes por iniciar · @Model.PedidosEnPreparacion en preparación</div>
+        </div>
+        <div class="kpi kpi-gold">
+            <span class="kpi-icon">＄</span>
+            <div class="kpi-label">Ventas de hoy</div>
+            <div class="kpi-value">S/ @Model.VentasHoy.ToString("0.00")</div>
+            <div class="kpi-hint">@Model.VentasHoyCantidad cobros registrados</div>
+        </div>
+    }
+    @if (rol == "COCINERO")
+    {
+        <div class="kpi kpi-gold">
+            <span class="kpi-icon">♨</span>
+            <div class="kpi-label">Por preparar</div>
+            <div class="kpi-value">@Model.PedidosPendientes</div>
+            <div class="kpi-hint">Comandas recién enviadas por salón</div>
+        </div>
+        <div class="kpi kpi-blue">
+            <span class="kpi-icon">◷</span>
+            <div class="kpi-label">En preparación</div>
+            <div class="kpi-value">@Model.PedidosEnPreparacion</div>
+            <div class="kpi-hint">Pedidos que están en cocina</div>
+        </div>
+        <div class="kpi kpi-green">
+            <span class="kpi-icon">✓</span>
+            <div class="kpi-label">Listos para servir</div>
+            <div class="kpi-value">@Model.PedidosListos</div>
+            <div class="kpi-hint">Esperando a que el mesero entregue</div>
+        </div>
+    }
+    @if (rol == "CAJERO")
+    {
+        <div class="kpi kpi-gold">
+            <span class="kpi-icon">＄</span>
+            <div class="kpi-label">Cuentas por cobrar</div>
+            <div class="kpi-value">@Model.CuentasPendientes</div>
+            <div class="kpi-hint">Mesas con pedidos entregados</div>
+        </div>
+        <div class="kpi kpi-green">
+            <span class="kpi-icon">S/</span>
+            <div class="kpi-label">Por recaudar</div>
+            <div class="kpi-value">S/ @Model.MontoPorCobrar.ToString("0.00")</div>
+            <div class="kpi-hint">Incluye IGV de 18%</div>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon">↗</span>
+            <div class="kpi-label">Ventas de hoy</div>
+            <div class="kpi-value">S/ @Model.VentasHoy.ToString("0.00")</div>
+            <div class="kpi-hint">@Model.VentasHoyCantidad pagos registrados</div>
+        </div>
+    }
+</div>
+
+<div class="dash-grid">
+    @if (rol == "ADMIN" || rol == "MESERO")
+    {
+        <div class="panel">
+            <div class="panel-head">
+                <div><h5>Estado del salón</h5><small>@Model.TotalMesas mesas en el restaurante</small></div>
+                <a class="panel-link" asp-controller="Mesa" asp-action="Index">Ver mesas →</a>
+            </div>
+            <div class="panel-body">
+                <div class="fila-resumen"><span>Disponibles</span><strong class="monto">@Model.MesasDisponibles</strong></div>
+                <div class="barra"><i style="width:@(Model.TotalMesas == 0 ? 0 : (Model.MesasOcupadas * 100 / Model.TotalMesas))%"></i></div>
+                <div class="fila-resumen"><span>Ocupadas</span><strong class="monto">@Model.MesasOcupadas</strong></div>
+                <div class="fila-resumen"><span>Reservadas</span><strong class="monto">@Model.MesasReservadas</strong></div>
+                <div class="quick-actions" style="margin-top:14px">
+                    <a class="btn btn-primary" asp-controller="Pedido" asp-action="Create">Nuevo pedido</a>
+                    <a class="btn btn-soft" asp-controller="Pedido" asp-action="Index">Ver pedidos</a>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (rol == "ADMIN" || rol == "COCINERO" || rol == "MESERO")
+    {
+        <div class="panel">
+            <div class="panel-head">
+                <div><h5>@(rol == "COCINERO" ? "Comandas pendientes" : "Cocina")</h5><small>Flujo de preparación en tiempo real</small></div>
+                <a class="panel-link" asp-controller="Cocina" asp-action="Index">Ir a cocina →</a>
+            </div>
+            <div class="panel-body tight">
+                @if (Model.ListosParaEntregar.Any())
+                {
+                    <div style="padding-top:10px">
+                        <span class="pill pill-listo">@Model.ListosParaEntregar.Count listo(s) para entregar</span>
+                        @foreach (var p in Model.ListosParaEntregar.Take(3))
+                        {
+                            <div class="fila-resumen"><span>PED-@p.Id · Mesa @p.MesaNumero</span><strong>@p.FechaCreacion.ToString("HH:mm")</strong></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state" style="margin-top:10px"><span class="icono">♨</span><strong>Todo al día en cocina</strong>No hay pedidos esperando entrega.</div>
+                }
+                <div class="fila-resumen"><span>Por iniciar</span><strong class="monto">@Model.PedidosPendientes</strong></div>
+                <div class="fila-resumen"><span>En preparación</span><strong class="monto">@Model.PedidosEnPreparacion</strong></div>
+            </div>
+        </div>
+    }
+
+    @if (rol == "ADMIN" || rol == "CAJERO")
+    {
+        <div class="panel">
+            <div class="panel-head">
+                <div><h5>Cuentas por cobrar</h5><small>Pedidos entregados pendientes de pago</small></div>
+                <a class="panel-link" asp-controller="Caja" asp-action="Index">Ir a caja →</a>
+            </div>
+            <div class="panel-body tight">
+                @if (Model.Cuentas.Any())
+                {
+                    <div style="padding-top:10px">
+                        @foreach (var c in Model.Cuentas.Take(4))
+                        {
+                            <div class="fila-resumen"><span>Mesa @c.MesaNumero · @c.CantidadPedidos pedido(s)</span><strong class="monto">S/ @c.Total.ToString("0.00")</strong></div>
+                        }
+                    </div>
+                    <div class="fila-resumen"><span>Total por recaudar</span><strong class="monto">S/ @Model.MontoPorCobrar.ToString("0.00")</strong></div>
+                }
+                else
+                {
+                    <div class="empty-state" style="margin-top:10px"><span class="icono">＄</span><strong>Sin cuentas pendientes</strong>Cuando el mesero entregue un pedido aparecerá aquí.</div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<div class="dash-grid three">
+    <div class="panel">
+        <div class="panel-head"><div><h5>Últimos pedidos</h5><small>Movimiento reciente del restaurante</small></div><a class="panel-link" asp-controller="Pedido" asp-action="Index">Ver todos →</a></div>
+        <div class="panel-body tight">
+            @if (Model.UltimosPedidos.Any())
+            {
+                <ul class="lista-simple" style="padding-top:9px">
+                    @foreach (var p in Model.UltimosPedidos)
+                    {
+                        <li style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                            <span><strong>PED-@p.Id</strong> · Mesa @p.MesaNumero<br /><small class="text-muted">@p.FechaCreacion.ToString("dd/MM HH:mm")</small></span>
+                            <span class="@EstadoClase(p.Estado)">@p.Estado.Replace("_", " ")</span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <div class="empty-state" style="margin-top:10px"><span class="icono">▤</span><strong>Aún no hay pedidos</strong>Registra el primero desde el módulo Pedidos.</div>
+            }
+        </div>
+    </div>
+
+    @if (rol == "ADMIN")
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Lo más pedido hoy</h5><small>Platos del día</small></div><a class="panel-link" asp-controller="Plato" asp-action="Index">Carta →</a></div>
+            <div class="panel-body tight">
+                @if (Model.PlatosDelDia.Any())
+                {
+                    <ul class="lista-simple" style="padding-top:9px">
+                        @foreach (var item in Model.PlatosDelDia)
+                        {
+                            <li style="display:flex;justify-content:space-between"><span>@item.Nombre</span><strong>@item.Cantidad und.</strong></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state" style="margin-top:10px"><strong>Sin datos de hoy</strong>Los platos aparecerán a medida que se pedirán.</div>
+                }
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><div><h5>Accesos rápidos</h5><small>Administración del restaurante</small></div></div>
+            <div class="panel-body">
+                <div class="quick-actions">
+                    <a class="btn btn-primary" asp-controller="Plato" asp-action="Index">Gestionar carta</a>
+                    <a class="btn btn-soft" asp-controller="Categoria" asp-action="Index">Categorías</a>
+                    <a class="btn btn-soft" asp-controller="Usuario" asp-action="Index">Personal</a>
+                    <a class="btn btn-outline-primary" asp-controller="Mesa" asp-action="Index">Salón</a>
+                    <a class="btn btn-soft" asp-controller="Promocion" asp-action="Index">Promociones</a>
+                    <a class="btn btn-soft" asp-controller="Insumo" asp-action="Index">Inventario</a>
+                    <a class="btn btn-soft" asp-controller="Incidente" asp-action="Index">Incidentes</a>
+                </div>
+            </div>
+        </div>
+    }
+    @if (rol == "ADMIN" || rol == "COCINERO")
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Alertas de inventario</h5><small>Stock actual por debajo del mínimo</small></div><a class="panel-link" asp-controller="Insumo" asp-action="Index">Inventario →</a></div>
+            <div class="panel-body tight">
+                @if (Model.StockBajo.Any())
+                {
+                    <ul class="lista-simple" style="padding-top:9px">
+                        @foreach (var s in Model.StockBajo)
+                        {
+                            <li style="display:flex;justify-content:space-between"><span>@s.Nombre</span><strong class="text-danger">@s.StockActual.ToString("0.000") @s.Unidad</strong></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state" style="margin-top:10px"><strong>Inventario sin alertas</strong>Todos los insumos están sobre su stock mínimo.</div>
+                }
+            </div>
+        </div>
+    }
+    @if (rol == "MESERO")
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Tu turno</h5><small>Accesos rápidos para salón</small></div></div>
+            <div class="panel-body">
+                <div class="quick-actions">
+                    <a class="btn btn-primary" asp-controller="Pedido" asp-action="Create">Tomar pedido</a>
+                    <a class="btn btn-soft" asp-controller="Mesa" asp-action="Index">Ver salón</a>
+                    <a class="btn btn-outline-primary" asp-controller="Pedido" asp-action="Index">Mis pedidos</a>
+                </div>
+                <div class="fila-resumen" style="margin-top:12px"><span>Listos para entregar</span><strong class="monto">@Model.PedidosListos</strong></div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><div><h5>Promociones vigentes</h5><small>Beneficios que puedes ofrecer</small></div><a class="panel-link" asp-controller="Promocion" asp-action="Index">Ver todas →</a></div>
+            <div class="panel-body tight">
+                @if (Model.PromocionesActivas.Any())
+                {
+                    <ul class="lista-simple" style="padding-top:9px">
+                        @foreach (var promo in Model.PromocionesActivas.Take(4))
+                        {
+                            <li>
+                                <strong>@promo.Nombre</strong>
+                                <span class="pill pill-disponible" style="float:right">Vigente</span>
+                                <br /><small class="text-muted">@promo.Descripcion</small>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <div class="empty-state" style="margin-top:10px"><span class="icono">%</span><strong>Sin promociones vigentes</strong>Consulta con administración las campañas disponibles.</div>
+                }
+            </div>
+        </div>
+    }
+    @if (rol == "COCINERO")
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Pantalla de cocina</h5><small>Comandas activas</small></div><a class="panel-link" asp-controller="Cocina" asp-action="Index">Abrir →</a></div>
+            <div class="panel-body">
+                <div class="quick-actions"><a class="btn btn-primary" asp-controller="Cocina" asp-action="Index">Ver comandas</a><a class="btn btn-soft" asp-controller="Insumo" asp-action="Index">Inventario</a></div>
+                <div class="fila-resumen" style="margin-top:12px"><span>Por comenzar</span><strong class="monto">@Model.PedidosPendientes</strong></div>
+                <div class="fila-resumen"><span>En cocina</span><strong class="monto">@Model.PedidosEnPreparacion</strong></div>
+                <div class="fila-resumen"><span>Listos</span><strong class="monto">@Model.PedidosListos</strong></div>
+            </div>
+        </div>
+    }
+    @if (rol == "CAJERO")
+    {
+        <div class="panel">
+            <div class="panel-head"><div><h5>Resumen de caja</h5><small>Cobros del día</small></div><a class="panel-link" asp-controller="Caja" asp-action="Index">Ver caja →</a></div>
+            <div class="panel-body">
+                <div class="fila-resumen"><span>Cobros registrados</span><strong class="monto">@Model.VentasHoyCantidad</strong></div>
+                <div class="fila-resumen"><span>Total cobrado</span><strong class="monto">S/ @Model.VentasHoy.ToString("0.00")</strong></div>
+                <div class="fila-resumen"><span>Pendiente de cobro</span><strong class="monto">S/ @Model.MontoPorCobrar.ToString("0.00")</strong></div>
+                <div class="quick-actions" style="margin-top:14px"><a class="btn btn-primary" asp-controller="Caja" asp-action="Index">Cobrar cuentas</a></div>
+            </div>
+        </div>
+    }
+</div>

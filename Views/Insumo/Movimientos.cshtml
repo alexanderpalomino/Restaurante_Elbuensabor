@@ -1,0 +1,56 @@
+@model List<Insumo.Movimiento>
+@{
+    ViewData["Title"] = "Movimientos de inventario";
+    var insumos = (List<Insumo>)ViewBag.Insumos;
+    long filtro = ViewBag.InsumoId == null ? 0 : Convert.ToInt64(ViewBag.InsumoId);
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Historial de stock</span><h2>Movimientos de inventario</h2><p>Entradas, salidas y consumo automático de los pedidos.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver al inventario</a>
+</div>
+
+<div class="toolbar">
+    <form method="get">
+        <div>
+            <label>Insumo</label>
+            <select name="id" class="form-select">
+                <option value="">-- Todos --</option>
+                @foreach (var i in insumos)
+                {
+                    <option value="@i.Id" selected="@(filtro == i.Id)">@i.Nombre</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a asp-action="Movimientos" class="btn btn-soft">Limpiar</a>
+    </form>
+    <span class="pill pill-preparacion">@Model.Count movimiento(s)</span>
+</div>
+
+<div class="panel">
+    <div class="panel-body tight">
+        @if (!Model.Any())
+        {
+            <div class="empty-state"><span class="icono">↕</span><strong>Sin movimientos</strong>Todavía no hay entradas ni salidas registradas.</div>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Fecha</th><th>Insumo</th><th>Tipo</th><th>Cantidad</th><th>Usuario</th><th>Motivo</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td>@m.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><a asp-action="Detalles" asp-route-id="@m.InsumoId" class="accion">@m.InsumoNombre</a></td>
+                            <td><span class="@(m.Tipo == "ENTRADA" ? "pill pill-disponible" : "pill pill-cancelado")">@m.Tipo</span></td>
+                            <td><strong>@m.Cantidad.ToString("0.000")</strong></td>
+                            <td>@m.Usuario</td>
+                            <td>@m.Motivo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

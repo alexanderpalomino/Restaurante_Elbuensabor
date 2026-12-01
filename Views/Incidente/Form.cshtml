@@ -1,0 +1,102 @@
+@model Incidente
+@{
+    bool edicion = ViewBag.EsEdicion != null && (bool)ViewBag.EsEdicion;
+    List<Usuario> empleados = ViewBag.Empleados;
+    Usuario responsable = ViewBag.Responsable;
+    ViewData["Title"] = edicion ? "Editar incidente" : "Registrar incidente";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Gestión de incidentes</span><h2>@(edicion ? "Editar incidente" : "Registrar incidente")</h2><p>Completa los datos del hecho, su prioridad y el responsable asignado.</p></div>
+    @if (edicion)
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-soft">← Volver al detalle</a>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-soft">← Volver</a>
+    }
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form" style="max-width:820px">
+    <form asp-action="@(edicion ? "Edit" : "Create")" method="post" enctype="multipart/form-data">
+        <input type="hidden" asp-for="Id" />
+        <label>Descripción del incidente</label>
+        <textarea asp-for="Descripcion" class="form-control" rows="4" required maxlength="2000" placeholder="Describe qué ocurrió, dónde y a qué hora se detectó."></textarea>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px">
+            <div>
+                <label>Categoría</label>
+                <select asp-for="Categoria" class="form-select">
+                    @foreach (var categoria in Incidente.Categorias)
+                    {
+                        <option value="@categoria">@Incidente.EtiquetaCategoria(categoria)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Prioridad</label>
+                <select asp-for="Prioridad" class="form-select">
+                    @foreach (var prioridad in Incidente.Prioridades)
+                    {
+                        <option value="@prioridad">@Incidente.EtiquetaPrioridad(prioridad)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Estado</label>
+                <select asp-for="Estado" class="form-select">
+                    @foreach (var estado in Incidente.Estados)
+                    {
+                        <option value="@estado">@Incidente.EtiquetaEstado(estado)</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px">
+            <div>
+                <label>Fecha</label>
+                <input asp-for="Fecha" type="date" class="form-control" required />
+            </div>
+            <div>
+                <label>Hora</label>
+                <input asp-for="Hora" type="time" class="form-control" required />
+            </div>
+            <div>
+                <label>Asignado a</label>
+                <select asp-for="AsignadoId" class="form-select">
+                    <option value="">-- Sin asignar --</option>
+                    @foreach (var empleado in empleados.Where(u => u.Activo))
+                    {
+                        <option value="@empleado.Id">@empleado.NombreCompleto · @empleado.Rol</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <label style="display:block;margin-top:14px">Responsable del registro</label>
+        <input class="form-control" value="@(responsable == null ? "Usuario actual" : responsable.NombreCompleto + " · " + responsable.Rol)" disabled />
+
+        <label style="display:block;margin-top:14px">Acciones tomadas</label>
+        <textarea asp-for="Acciones" class="form-control" rows="3" maxlength="2000" placeholder="Detalla las acciones inmediatas realizadas."></textarea>
+
+        <label style="display:block;margin-top:14px">Observaciones</label>
+        <textarea asp-for="Observaciones" class="form-control" rows="3" maxlength="2000" placeholder="Información adicional para el seguimiento."></textarea>
+
+        <div class="sala-titulo">Evidencias</div>
+        <input type="file" name="evidencias" class="form-control" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+        <small class="text-muted">Fotografías o documentos de hasta 5 MB por archivo.</small>
+
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">@(edicion ? "Guardar cambios" : "Registrar incidente")</button>
+            @if (edicion)
+            {
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-soft">Cancelar</a>
+            }
+            else
+            {
+                <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+            }
+        </div>
+    </form>
+</div>

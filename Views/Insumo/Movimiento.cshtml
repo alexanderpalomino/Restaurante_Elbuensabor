@@ -1,0 +1,26 @@
+@model MovimientoInsumoForm
+@{
+    var insumo = (Insumo)ViewBag.Insumo;
+    ViewData["Title"] = "Registrar movimiento";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Inventario</span><h2>Registrar movimiento</h2><p>@insumo.Nombre · Stock actual: @insumo.StockActual.ToString("0.000") @insumo.Unidad</p></div>
+    <a asp-action="Detalles" asp-route-id="@insumo.Id" class="btn btn-soft">← Volver al insumo</a>
+</div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="Movimiento" method="post">
+        <input type="hidden" asp-for="InsumoId" />
+        <label>Tipo de movimiento</label>
+        <select asp-for="Tipo" class="form-select">
+            <option value="ENTRADA">Entrada (aumenta stock)</option>
+            <option value="SALIDA">Salida (descuenta stock)</option>
+        </select>
+        <label style="display:block;margin-top:14px">Cantidad (@insumo.Unidad)</label><input asp-for="Cantidad" type="number" class="form-control" step="0.001" min="0.001" required />
+        <label style="display:block;margin-top:14px">Motivo</label><input asp-for="Motivo" class="form-control" maxlength="255" placeholder="Ej. Compra, mermas, corrección" />
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">Registrar movimiento</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>

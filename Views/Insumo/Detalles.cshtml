@@ -1,0 +1,46 @@
+@model Insumo
+@{
+    ViewData["Title"] = "Detalle del insumo";
+    var alerta = Model.StockActual <= Model.StockMinimo;
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Inventario</span><h2>@Model.Nombre</h2><p>Unidad: @Model.Unidad · Estado: @(Model.Activo ? "Activo" : "Inactivo")</p></div>
+    <div class="quick-actions">
+        <a asp-action="Movimiento" asp-route-id="@Model.Id" class="btn btn-primary">+ Movimiento</a>
+        <a asp-action="Index" class="btn btn-soft">← Volver</a>
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi"><span class="kpi-label">Stock actual</span><div class="kpi-value">@Model.StockActual.ToString("0.000") @Model.Unidad</div></div>
+    <div class="kpi kpi-gold"><span class="kpi-label">Stock mínimo</span><div class="kpi-value">@Model.StockMinimo.ToString("0.000") @Model.Unidad</div></div>
+    <div class="kpi @(alerta ? "kpi-gold" : "kpi-green")"><span class="kpi-label">Situación</span><div class="kpi-value">@(alerta ? "Stock bajo" : "Normal")</div></div>
+</div>
+
+<div class="panel">
+    <div class="panel-head"><div><h5>Movimientos</h5><small>Entradas, salidas y consumo de pedidos</small></div><a asp-action="Movimientos" asp-route-id="@Model.Id" class="panel-link">Ver todos →</a></div>
+    <div class="panel-body tight">
+        @if (!Model.Movimientos.Any())
+        {
+            <div class="empty-state"><strong>Sin movimientos</strong>Registra una entrada para inicializar el stock.</div>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Usuario</th><th>Motivo</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Movimientos)
+                    {
+                        <tr>
+                            <td>@m.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><span class="@(m.Tipo == "ENTRADA" ? "pill pill-disponible" : "pill pill-cancelado")">@m.Tipo</span></td>
+                            <td><strong>@m.Cantidad.ToString("0.000")</strong></td>
+                            <td>@m.Usuario</td>
+                            <td>@m.Motivo</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

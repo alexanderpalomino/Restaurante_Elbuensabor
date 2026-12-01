@@ -1,0 +1,113 @@
+@using ElBuenSabor.Models
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - El Buen Sabor</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@{
+    var logged = User.Identity != null && User.Identity.IsAuthenticated;
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Personal";
+    var rolTexto = role == "ADMIN" ? "Administrador" : role == "MESERO" ? "Mesero" : role == "COCINERO" ? "Cocinero" : role == "CAJERO" ? "Cajero" : "Personal";
+    var titulo = ViewData["Title"]?.ToString() ?? "Panel de trabajo";
+    var contadores = logged ? Dashboard.ObtenerContadores() : new Dashboard.Contadores();
+    var ahora = DateTime.Now;
+    string Activo(string c) { return ctrl == c ? "active" : ""; }
+}
+@if (logged)
+{
+    <aside class="sidebar">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark">EB</span>
+            <span><strong>EL BUEN SABOR</strong><small>GESTIÓN DE RESTAURANTE</small></span>
+        </a>
+
+        <div class="sidebar-label">OPERACIÓN</div>
+        <nav class="side-nav">
+            <a asp-controller="Home" asp-action="Index" class="side-link @Activo("Home")"><span class="nav-icon">⌂</span><span class="nav-text">Panel principal</span></a>
+            @if (User.IsInRole("ADMIN") || User.IsInRole("MESERO") || User.IsInRole("CAJERO"))
+            {
+                <a asp-controller="Pedido" asp-action="Index" class="side-link @Activo("Pedido")"><span class="nav-icon">▤</span><span class="nav-text">Pedidos</span></a>
+            }
+            @if (User.IsInRole("MESERO") || (User.IsInRole("CAJERO") && !User.IsInRole("ADMIN")))
+            {
+                <a asp-controller="Promocion" asp-action="Index" class="side-link @Activo("Promocion")"><span class="nav-icon">%</span><span class="nav-text">Promociones</span></a>
+            }
+            @if (User.IsInRole("ADMIN") || User.IsInRole("COCINERO"))
+            {
+                <a asp-controller="Cocina" asp-action="Index" class="side-link @Activo("Cocina")"><span class="nav-icon">♨</span><span class="nav-text">Cocina</span>@if (contadores.Cocina > 0) { <span class="nav-badge">@contadores.Cocina</span> }
+                </a>
+            }
+            @if (User.IsInRole("COCINERO") && !User.IsInRole("ADMIN"))
+            {
+                <a asp-controller="Insumo" asp-action="Index" class="side-link @Activo("Insumo")"><span class="nav-icon">▤</span><span class="nav-text">Inventario</span>@if (contadores.StockBajo > 0) { <span class="nav-badge nav-badge-gold">@contadores.StockBajo</span> }
+                </a>
+            }
+            @if (User.IsInRole("ADMIN") || User.IsInRole("MESERO"))
+            {
+                <a asp-controller="Mesa" asp-action="Index" class="side-link @Activo("Mesa")"><span class="nav-icon">▦</span><span class="nav-text">Salón y mesas</span>@if (contadores.MesasOcupadas > 0) { <span class="nav-badge nav-badge-dim">@contadores.MesasOcupadas</span> }
+                </a>
+            }
+            @if (User.IsInRole("ADMIN") || User.IsInRole("CAJERO"))
+            {
+                <a asp-controller="Caja" asp-action="Index" class="side-link @Activo("Caja")"><span class="nav-icon">＄</span><span class="nav-text">Caja</span>@if (contadores.Caja > 0) { <span class="nav-badge nav-badge-gold">@contadores.Caja</span> }
+                </a>
+            }
+        </nav>
+
+        @if (User.IsInRole("ADMIN"))
+        {
+            <div class="sidebar-label sidebar-label-spaced">ADMINISTRACIÓN</div>
+            <nav class="side-nav">
+                <a asp-controller="Plato" asp-action="Index" class="side-link @Activo("Plato")"><span class="nav-icon">♧</span><span class="nav-text">Carta y platos</span></a>
+                <a asp-controller="Categoria" asp-action="Index" class="side-link @Activo("Categoria")"><span class="nav-icon">▧</span><span class="nav-text">Categorías</span></a>
+                <a asp-controller="Promocion" asp-action="Index" class="side-link @Activo("Promocion")"><span class="nav-icon">%</span><span class="nav-text">Promociones</span></a>
+                <a asp-controller="Insumo" asp-action="Index" class="side-link @Activo("Insumo")"><span class="nav-icon">▤</span><span class="nav-text">Inventario</span></a>
+                <a asp-controller="Usuario" asp-action="Index" class="side-link @Activo("Usuario")"><span class="nav-icon">♙</span><span class="nav-text">Personal</span></a>
+                <a asp-controller="Incidente" asp-action="Index" class="side-link @Activo("Incidente")"><span class="nav-icon">⚠</span><span class="nav-text">Gestión de incidentes</span>@if (contadores.Incidentes > 0) { <span class="nav-badge nav-badge-gold">@contadores.Incidentes</span> }</a>
+            </nav>
+        }
+
+        <div class="sidebar-bottom">
+            <div class="turno-card">
+                <span class="status-dot"></span><strong>Servicio en curso</strong>
+                <small>@ahora.ToString("dddd, dd MMMM yyyy") · @ahora.ToString("HH:mm")</small>
+            </div>
+            <small>© 2026 El Buen Sabor</small>
+        </div>
+    </aside>
+}
+<div class="app-shell @(logged ? "with-sidebar" : "")">
+    <header class="topbar">
+        <div class="topbar-title">
+            <span class="eyebrow">RESTAURANTE EL BUEN SABOR</span>
+            <strong>@titulo</strong>
+        </div>
+        @if (logged)
+        {
+            <div class="profile-area">
+                <span class="role-chip">@rolTexto</span>
+                <div class="avatar">@((User.Identity?.Name ?? "U").Substring(0, 1).ToUpper())</div>
+                <div class="profile-text"><strong>@User.Identity?.Name</strong><small>@role</small></div>
+                <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="logout-btn" title="Cerrar sesión">Salir ↗</button></form>
+            </div>
+        }
+    </header>
+    <main class="content-area" role="main">
+        @if (TempData["Ok"] != null) { <div class="alert alert-success app-alert">@TempData["Ok"]</div> }
+        @if (TempData["Error"] != null) { <div class="alert alert-danger app-alert">@TempData["Error"]</div> }
+        @RenderBody()
+    </main>
+    <footer class="app-footer">© 2026 Restaurante El Buen Sabor S.A.C. <span>Gestión de salón, cocina y caja en un solo lugar.</span></footer>
+</div>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

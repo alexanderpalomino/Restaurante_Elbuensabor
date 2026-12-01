@@ -1,0 +1,38 @@
+@model List<RecetaItem>
+@{
+    var plato = (Plato)ViewBag.Plato;
+    ViewData["Title"] = "Receta de " + plato.Nombre;
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Carta e inventario</span><h2>Receta · @plato.Nombre</h2><p>Indica cuánto se consume de cada insumo por cada plato servido.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver a la carta</a>
+</div>
+
+<div class="panel">
+    <div class="panel-head"><div><h5>Insumos de la receta</h5><small>Los valores se descontarán del stock al registrar el pedido.</small></div></div>
+    <div class="panel-body">
+        <form asp-action="GuardarReceta" method="post">
+            <input type="hidden" name="platoId" value="@plato.Id" />
+            <table>
+                <thead><tr><th>Insumo</th><th>Unidad</th><th>Cantidad por plato</th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input type="hidden" name="items[@i].InsumoId" value="@Model[i].InsumoId" />
+                                <strong>@Model[i].InsumoNombre</strong>
+                            </td>
+                            <td>@Model[i].Unidad</td>
+                            <td><input type="number" name="items[@i].Cantidad" class="form-control" step="0.001" min="0" value="@Model[i].Cantidad.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="quick-actions" style="margin-top:18px">
+                <button type="submit" class="btn btn-primary">Guardar receta</button>
+                <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>

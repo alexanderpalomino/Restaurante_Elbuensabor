@@ -1,0 +1,101 @@
+@model List<Pedido>
+@{
+    ViewData["Title"] = "Pedidos";
+    string Pill(string e)
+    {
+        return e switch
+        {
+            "PENDIENTE" => "pill pill-pendiente",
+            "EN_PREPARACION" => "pill pill-preparacion",
+            "LISTO" => "pill pill-listo",
+            "ENTREGADO" => "pill pill-entregado",
+            "PAGADO" => "pill pill-pagado",
+            _ => "pill pill-cancelado"
+        };
+    }
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Salón · seguimiento</span><h2>Pedidos</h2><p>Consulta, entrega y gestiona los pedidos del restaurante.</p></div>
+    @if (User.IsInRole("ADMIN") || User.IsInRole("MESERO"))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Registrar pedido</a>
+    }
+</div>
+
+<div class="toolbar">
+    <form method="get">
+        <div>
+            <label>N.° de pedido o mesa</label>
+            <input type="text" name="buscar" value="@ViewBag.Buscar" placeholder="Ej. 12" />
+        </div>
+        <div>
+            <label>Fecha</label>
+            <input type="date" name="fecha" value="@(ViewBag.Fecha == null ? "" : ((DateTime)ViewBag.Fecha).ToString("yyyy-MM-dd"))" />
+        </div>
+        <div>
+            <label>Estado</label>
+            <select name="estado">
+                <option value="">-- Todos --</option>
+                @foreach (var e in new[] { "PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO", "PAGADO", "CANCELADO" })
+                {
+                    <option value="@e" selected="@((string)ViewBag.Estado == e)">@e.Replace("_", " ")</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a asp-action="Index" class="btn btn-soft">Limpiar</a>
+    </form>
+    <span class="pill pill-preparacion">@Model.Count pedido(s)</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">▤</span><strong>No se encontraron pedidos</strong>Prueba con otros filtros o registra un pedido nuevo.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th>Pedido</th><th>Fecha</th><th>Mesa</th><th>Mesero</th><th>Platos</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>PED-@item.Id</strong></td>
+                            <td>@item.FechaCreacion.ToString("dd/MM HH:mm")</td>
+                            <td>@item.MesaNumero</td>
+                            <td>@item.MeseroNombre</td>
+                            <td>@item.CantidadPlatos</td>
+                            <td>S/ @item.Total.ToString("0.00")</td>
+                            <td><span class="@Pill(item.Estado)">@item.Estado.Replace("_", " ")</span></td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="accion">Ver</a>
+                                @if ((User.IsInRole("ADMIN") || User.IsInRole("MESERO")) && new[] { "PENDIENTE", "EN_PREPARACION", "LISTO", "ENTREGADO" }.Contains(item.Estado))
+                                {
+                                    <text> · </text><a asp-action="CambiarMesa" asp-route-id="@item.Id" class="accion">Cambiar mesa</a>
+                                }
+                                @if ((User.IsInRole("ADMIN") || User.IsInRole("MESERO")) && item.Estado == "EN_PREPARACION")
+                                {
+                                    <text> · </text><a asp-action="AgregarPlatos" asp-route-id="@item.Id" class="accion">Agregar platos</a>
+                                }
+                                @if ((User.IsInRole("ADMIN") || User.IsInRole("MESERO")) && item.Estado == "ENTREGADO")
+                                {
+                                    <text> · </text><a asp-action="Create" asp-route-mesaId="@item.MesaId" class="accion">Agregar pedido</a>
+                                }
+                                @if (item.Estado == "LISTO")
+                                {
+                                    <text> · </text><a asp-action="Entregar" asp-route-id="@item.Id" class="accion">Entregar</a>
+                                }
+                                @if (item.Estado == "PENDIENTE" || item.Estado == "EN_PREPARACION" || item.Estado == "LISTO")
+                                {
+                                    <text> · </text><a asp-action="Cancelar" asp-route-id="@item.Id" class="accion">Cancelar</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

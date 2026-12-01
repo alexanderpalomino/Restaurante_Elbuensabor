@@ -1,0 +1,99 @@
+@model List<Promocion>
+@{
+    ViewData["Title"] = "Promociones";
+    bool admin = User.IsInRole("ADMIN");
+    int vigentes = Model.Count(p => p.Vigente);
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Beneficios para el cliente</span><h2>Promociones</h2><p>Beneficios vigentes y campañas del restaurante.</p></div>
+    @if (admin)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Nueva promoción</a>
+    }
+    else if (User.IsInRole("CAJERO"))
+    {
+        <a asp-controller="Caja" asp-action="Index" class="btn btn-soft">Ir a caja →</a>
+    }
+    else
+    {
+        <a asp-controller="Pedido" asp-action="Index" class="btn btn-soft">Volver a pedidos →</a>
+    }
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi kpi-green">
+        <span class="kpi-icon">%</span>
+        <div class="kpi-label">Promociones vigentes</div>
+        <div class="kpi-value">@vigentes</div>
+        <div class="kpi-hint">Disponibles para ofrecer a los clientes</div>
+    </div>
+    <div class="kpi kpi-gold">
+        <span class="kpi-icon">✦</span>
+        <div class="kpi-label">Total registradas</div>
+        <div class="kpi-value">@Model.Count</div>
+        <div class="kpi-hint">Beneficios y campañas del restaurante</div>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">%</span><strong>No hay promociones</strong>Crea la primera promoción para ofrecer un beneficio a tus clientes.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-body tight">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Promoción</th>
+                        <th>Descripción</th>
+                        <th>Vigencia</th>
+                        <th>Estado</th>
+                        @if (admin)
+                        {
+                            <th>Acciones</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>@item.Nombre</strong>
+                                @if (Promocion.EsBeneficioBase(item.Nombre))
+                                {
+                                    <span class="pill pill-categoria" style="margin-left:6px">Base</span>
+                                }
+                            </td>
+                            <td>@item.Descripcion<br /><strong>@item.Etiqueta</strong></td>
+                            <td><small class="text-muted">@item.FechaInicio.ToString("dd/MM/yyyy") al @item.FechaFin.ToString("dd/MM/yyyy")</small></td>
+                            <td><span class="@item.EstadoClase">@item.EstadoTexto</span></td>
+                            @if (admin)
+                            {
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                                    @if (!Promocion.EsBeneficioBase(item.Nombre) || !item.Activa)
+                                    {
+                                        <text> · </text>
+                                        <form asp-action="CambiarEstado" asp-route-id="@item.Id" method="post" style="display:inline">
+                                            <button type="submit" class="btn btn-outline-primary">@(item.Activa ? "Desactivar" : "Activar")</button>
+                                        </form>
+                                    }
+                                    @if (!Promocion.EsBeneficioBase(item.Nombre))
+                                    {
+                                        <text> · </text>
+                                        <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline" onsubmit="return confirm('¿Eliminar la promoción?');">
+                                            <button type="submit" class="btn btn-outline-primary">Eliminar</button>
+                                        </form>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -1,0 +1,104 @@
+@model List<Cuenta>
+@{
+    ViewData["Title"] = "Caja";
+    var sesion = (CajaSesion)ViewBag.CajaAbierta;
+    var totalGeneral = Model.Sum(c => c.Total);
+    var subtotalGeneral = Model.Sum(c => c.Subtotal);
+    var igvGeneral = Model.Sum(c => c.Igv);
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Cobros del restaurante</span><h2>Caja</h2><p>Cuentas de las mesas con pedidos entregados listas para cobrar.</p></div>
+    <a asp-action="Index" class="btn btn-soft">Actualizar</a>
+</div>
+
+<div class="panel" style="margin-bottom:16px">
+    <div class="panel-head">
+        <div>
+            <h5>@(sesion == null ? "Apertura de caja" : "Caja abierta")</h5>
+            <small>@(sesion == null ? "Ingresa el monto inicial para comenzar a cobrar." : "Sesión iniciada el " + sesion.FechaApertura.ToString("dd/MM/yyyy HH:mm") + " por " + sesion.CajeroNombre)</small>
+        </div>
+        <span class="@(sesion == null ? "pill pill-cancelado" : "pill pill-disponible")">@(sesion == null ? "CERRADA" : "ABIERTA")</span>
+    </div>
+    <div class="panel-body">
+        @if (sesion == null)
+        {
+            <form asp-action="Abrir" method="post" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+                <div style="min-width:220px">
+                    <label>Monto inicial (S/)</label>
+                    <input type="number" name="montoInicial" class="form-control" step="0.01" min="0" value="0.00" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Abrir caja</button>
+            </form>
+        }
+        else
+        {
+            <div class="kpi-grid" style="margin-bottom:14px">
+                <div class="kpi"><span class="kpi-label">Monto inicial</span><div class="kpi-value">S/ @sesion.MontoInicial.ToString("0.00")</div></div>
+                <div class="kpi kpi-green"><span class="kpi-label">Efectivo cobrado</span><div class="kpi-value">S/ @sesion.TotalEfectivo.ToString("0.00")</div></div>
+                <div class="kpi kpi-gold"><span class="kpi-label">Total esperado en caja</span><div class="kpi-value">S/ @sesion.MontoEsperado.ToString("0.00")</div></div>
+                <div class="kpi"><span class="kpi-label">Yape / Plin</span><div class="kpi-value">S/ @sesion.TotalYapePlin.ToString("0.00")</div></div>
+                <div class="kpi"><span class="kpi-label">Tarjeta POS</span><div class="kpi-value">S/ @sesion.TotalTarjeta.ToString("0.00")</div></div>
+            </div>
+            <form asp-action="Cerrar" method="post" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+                <div style="min-width:220px">
+                    <label>Monto final contado (S/)</label>
+                    <input type="number" name="montoFinal" class="form-control" step="0.01" min="0" value="@sesion.MontoEsperado.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" required />
+                </div>
+                <button type="submit" class="btn btn-outline-primary" onclick="return confirm('¿Cerrar la caja?');">Cerrar caja</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi kpi-gold"><span class="kpi-icon">＄</span><div class="kpi-label">Cuentas pendientes</div><div class="kpi-value">@Model.Count</div><div class="kpi-hint">Mesas por cobrar</div></div>
+    <div class="kpi"><span class="kpi-icon">S/</span><div class="kpi-label">Total a recaudar</div><div class="kpi-value">S/ @totalGeneral.ToString("0.00")</div><div class="kpi-hint">Incluye IGV 18%</div></div>
+    <div class="kpi kpi-green"><span class="kpi-icon">✓</span><div class="kpi-label">Ventas cobradas hoy</div><div class="kpi-value">S/ @(((decimal)(ViewBag.VentasHoy ?? 0m)).ToString("0.00"))</div><div class="kpi-hint">@(ViewBag.CobrosHoy ?? 0) pagos registrados</div></div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">＄</span><strong>No hay cuentas por cobrar</strong>Los pedidos aparecen aquí cuando el mesero los marca como entregados.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-head"><div><h5>Cuentas por mesa</h5><small>@Model.Count mesa(s) con consumo pendiente</small></div></div>
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th>Mesa</th><th>Pedidos</th><th>Subtotal</th><th>IGV (18%)</th><th>Total</th><th>Acción</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td><strong>Mesa @c.MesaNumero</strong></td>
+                            <td>@c.CantidadPedidos</td>
+                            <td>S/ @c.Subtotal.ToString("0.00")</td>
+                            <td>S/ @c.Igv.ToString("0.00")</td>
+                            <td><span class="cuenta-total">S/ @c.Total.ToString("0.00")</span></td>
+                            <td>
+                                @if (sesion != null)
+                                {
+                                    <a asp-action="GenerarCuenta" asp-route-id="@c.MesaId" class="btn btn-primary">Generar cuenta</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Abre la caja para cobrar</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr style="background:#faf6f1;font-weight:800">
+                        <td colspan="2">Totales</td>
+                        <td>S/ @subtotalGeneral.ToString("0.00")</td>
+                        <td>S/ @igvGeneral.ToString("0.00")</td>
+                        <td>S/ @totalGeneral.ToString("0.00")</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}

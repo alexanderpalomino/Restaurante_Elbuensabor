@@ -1,0 +1,20 @@
+@using Microsoft.AspNetCore.Diagnostics
+@{
+    ViewData["Title"] = "Error del sistema";
+    var ex = Context.Features.Get<IExceptionHandlerFeature>()?.Error;
+}
+<div class="empty-state" style="max-width:680px;margin:30px auto">
+    <span class="icono">!</span>
+    <h2 style="margin:0 0 10px">No se pudo completar la operación</h2>
+    <p>El sistema no pudo conectarse con la base de datos del restaurante.</p>
+    @if (ex != null)
+    {
+        <div class="alert alert-danger app-alert" style="text-align:left;margin-top:18px"><b>@ex.GetType().Name:</b> @ex.Message</div>
+    }
+    <ul class="lista-simple" style="text-align:left;margin-top:18px">
+        <li>Verifica que SQL Server esté en ejecución.</li>
+        <li>Ejecuta el script <code>Database/restaurante_db.sql</code>.</li>
+        <li>Revisa la cadena de conexión en <code>appsettings.json</code>.</li>
+    </ul>
+    <div class="quick-actions" style="justify-content:center;margin-top:18px"><a asp-controller="Home" asp-action="Index" class="btn btn-primary">Volver al panel</a></div>
+</div>

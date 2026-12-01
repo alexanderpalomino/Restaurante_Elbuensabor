@@ -1,0 +1,38 @@
+@model List<Categoria>
+@{
+    ViewData["Title"] = "Categorías";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Administración de la carta</span><h2>Categorías</h2><p>Organiza los platos del menú del restaurante.</p></div>
+    <a asp-action="Create" class="btn btn-primary">+ Nueva categoría</a>
+</div>
+@if (!Model.Any())
+{
+    <div class="empty-state"><span class="icono">▧</span><strong>No hay categorías</strong>Crea la primera categoría para organizar tu carta.</div>
+}
+else
+{
+    <div class="panel">
+        <div class="panel-body tight">
+            <table>
+                <thead><tr><th>Nombre</th><th>Descripción</th><th>Platos</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><strong>@item.Nombre</strong></td>
+                            <td>@item.Descripcion</td>
+                            <td>@item.CantidadPlatos</td>
+                            <td><span class="@(item.Activa ? "pill pill-disponible" : "pill pill-cancelado")">@(item.Activa ? "Activa" : "Inactiva")</span></td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="accion">Editar</a>
+                                <text> · </text>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" style="display:inline" onsubmit="return confirm('¿Eliminar la categoría?');"><button type="submit" class="btn btn-outline-primary">Eliminar</button></form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

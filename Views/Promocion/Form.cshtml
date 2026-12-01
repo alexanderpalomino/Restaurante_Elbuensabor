@@ -1,0 +1,55 @@
+@model Promocion
+@{
+    bool nuevo = Model.Id == 0;
+    bool esBase = ViewBag.EsBase != null && (bool)ViewBag.EsBase;
+    ViewData["Title"] = nuevo ? "Nueva promoción" : "Editar promoción";
+}
+<div class="page-head">
+    <div><span class="eyebrow-line">Beneficios para el cliente</span><h2>@(nuevo ? "Nueva promoción" : "Editar promoción")</h2><p>Define el beneficio, el descuento y su periodo de vigencia.</p></div>
+    <a asp-action="Index" class="btn btn-soft">← Volver</a>
+</div>
+<div asp-validation-summary="All" class="alert alert-danger app-alert"></div>
+<div class="simple-form">
+    <form asp-action="@(nuevo ? "Create" : "Edit")" method="post">
+        <input type="hidden" asp-for="Id" />
+        <label>Tipo de promoción</label>
+        <select asp-for="Tipo" class="form-select" required>
+            <option value="BENEFICIO">Beneficio sin descuento monetario</option>
+            <option value="PORCENTAJE">Descuento porcentual (%)</option>
+            <option value="FIJO">Descuento fijo (S/)</option>
+        </select>
+        <label style="display:block;margin-top:14px">Valor del descuento</label>
+        <input asp-for="Valor" type="number" min="0" max="99999999.99" step="0.01" class="form-control" required />
+        <small class="text-muted">Ejemplo: 10 para 10% o S/ 10. Para beneficios sin descuento, usa 0.</small>
+        <label>Nombre de la promoción</label>
+        @if (esBase)
+        {
+            <input asp-for="Nombre" class="form-control" readonly />
+            <small class="text-muted">Este es un beneficio base y conserva su nombre original.</small>
+        }
+        else
+        {
+            <input asp-for="Nombre" class="form-control" required maxlength="100" />
+        }
+        <label style="display:block;margin-top:14px">Descripción</label>
+        <textarea asp-for="Descripcion" class="form-control" rows="3" required maxlength="255"></textarea>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+            <div>
+                <label>Fecha de inicio</label>
+                <input asp-for="FechaInicio" type="date" class="form-control" required />
+            </div>
+            <div>
+                <label>Fecha de fin</label>
+                <input asp-for="FechaFin" type="date" class="form-control" required />
+            </div>
+        </div>
+        <div class="form-check" style="margin-top:16px">
+            <input asp-for="Activa" class="form-check-input" />
+            <label class="form-check-label">Promoción activa</label>
+        </div>
+        <div class="quick-actions" style="margin-top:20px">
+            <button type="submit" class="btn btn-primary">@(nuevo ? "Registrar promoción" : "Guardar cambios")</button>
+            <a asp-action="Index" class="btn btn-soft">Cancelar</a>
+        </div>
+    </form>
+</div>
